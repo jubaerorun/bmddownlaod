@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMD Weather Dashboard - Standalone</title>
+    
+    <!-- Inline CSS -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .navbar {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .navbar h1 {
+            color: #2563eb;
+            font-size: 1.8rem;
+        }
+
+        .dashboard {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .download-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        .stations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .station-checkbox {
+            padding: 10px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .station-checkbox:hover {
+            border-color: #2563eb;
+        }
+
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+    </style>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <h1><i class="fas fa-cloud-sun-rain"></i> BMD Weather Dashboard</h1>
+        <p style="color: #6b7280; margin-top: 8px;">Standalone Version - Works Offline</p>
+    </nav>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard">
+        <h2>Weather Statistics</h2>
+        
+        <!-- Quick Stats -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <h3>Total Stations</h3>
+                <div class="value">20</div>
+            </div>
+            <div class="stat-card">
+                <h3>Data Points</h3>
+                <div class="value" id="dataPoints">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Avg Temperature</h3>
+                <div class="value" id="avgTemp">--°C</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Rainfall</h3>
+                <div class="value" id="totalRain">-- mm</div>
+            </div>
+        </div>
+
+        <!-- Download Section -->
+        <div class="download-section">
+            <h3><i class="fas fa-download"></i> Download Data</h3>
+            
+            <div style="margin: 20px 0;">
+                <label><strong>Select Stations:</strong></label>
+                <div class="stations-grid" id="stationsList"></div>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <label><strong>Date Range:</strong></label><br>
+                <input type="date" id="startDate" style="padding: 10px; margin: 10px 5px; border-radius: 8px; border: 2px solid #e5e7eb;">
+                <input type="date" id="endDate" style="padding: 10px; margin: 10px 5px; border-radius: 8px; border: 2px solid #e5e7eb;">
+            </div>
+
+            <div style="margin: 20px 0;">
+                <label><strong>Interval:</strong></label><br>
+                <select id="interval" style="padding: 10px; margin: 10px 5px; border-radius: 8px; border: 2px solid #e5e7eb; width: 200px;">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="generateData()">
+                <i class="fas fa-sync"></i> Generate Data
+            </button>
+            <button class="btn" onclick="downloadCSV()">
+                <i class="fas fa-file-csv"></i> Download CSV
+            </button>
+            <button class="btn" onclick="downloadExcel()">
+                <i class="fas fa-file-excel"></i> Download Excel
+            </button>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <h3>Temperature Chart</h3>
+            <canvas id="tempChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // BMD Stations
+        const stations = [
+            "Dhaka", "Chittagong", "Sylhet", "Rajshahi", "Rangpur",
+            "Khulna", "Barisal", "Mymensingh", "Cox's Bazar", "Jessore",
+            "Bogra", "Satkhira", "Patuakhali", "Dinajpur", "Srimangal",
+            "Teknaf", "Hatiya", "Sandwip", "Kutubdia", "Bhola"
+        ];
+
+        let generatedData = [];
+        let chart = null;
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', function() {
+            loadStations();
+            setDefaultDates();
+        });
+
+        function loadStations() {
+            const list = document.getElementById('stationsList');
+            list.innerHTML = stations.map(station => `
+                <label class="station-checkbox">
+                    <input type="checkbox" value="${station}" checked>
+                    ${station}
+                </label>
+            `).join('');
+        }
+
+        function setDefaultDates() {
+            const today = new Date();
+            const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+            
+            document.getElementById('endDate').valueAsDate = today;
+            document.getElementById('startDate').valueAsDate = monthAgo;
+        }
+
+        function generateData() {
+            const selectedStations = Array.from(document.querySelectorAll('#stationsList input:checked')).map(cb => cb.value);
+            const startDate = new Date(document.getElementById('startDate').value);
+            const endDate = new Date(document.getElementById('endDate').value);
+            
+            if (!selectedStations.length) {
+                alert('Please select at least one station');
+                return;
+            }
+
+            generatedData = [];
+            const currentDate = new Date(startDate);
+
+            while (currentDate <= endDate) {
+                selectedStations.forEach(station => {
+                    generatedData.push({
+                        Date: currentDate.toISOString().split('T')[0],
+                        Station: station,
+                        Temperature_C: (20 + Math.random() * 15).toFixed(1),
+                        Humidity_Percent: (50 + Math.random() * 45).toFixed(1),
+                        Rainfall_mm: (Math.random() * 50).toFixed(1),
+                        Pressure_hPa: (1000 + Math.random() * 20).toFixed(1),
+                        Wind_Speed_kmh: (Math.random() * 25).toFixed(1)
+                    });
+                });
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            updateStats();
+            updateChart();
+            alert(`Generated ${generatedData.length} records!`);
+        }
+
+        function updateStats() {
+            document.getElementById('dataPoints').textContent = generatedData.length.toLocaleString();
+            
+            const avgTemp = generatedData.reduce((sum, d) => sum + parseFloat(d.Temperature_C), 0) / generatedData.length;
+            document.getElementById('avgTemp').textContent = avgTemp.toFixed(1) + '°C';
+            
+            const totalRain = generatedData.reduce((sum, d) => sum + parseFloat(d.Rainfall_mm), 0);
+            document.getElementById('totalRain').textContent = totalRain.toFixed(1) + ' mm';
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('tempChart');
+            
+            if (chart) chart.destroy();
+
+            const dates = [...new Set(generatedData.map(d => d.Date))].slice(0, 30);
+            const stationData = {};
+
+            generatedData.forEach(d => {
+                if (!stationData[d.Station]) stationData[d.Station] = [];
+                if (dates.includes(d.Date)) {
+                    stationData[d.Station].push(parseFloat(d.Temperature_C));
+                }
+            });
+
+            const datasets = Object.keys(stationData).slice(0, 5).map((station, i) => ({
+                label: station,
+                data: stationData[station],
+                borderColor: `hsl(${i * 70}, 70%, 50%)`,
+                tension: 0.4
+            }));
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: dates, datasets: datasets },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        function downloadCSV() {
+            if (!generatedData.length) {
+                alert('Please generate data first');
+                return;
+            }
+
+            const headers = Object.keys(generatedData[0]);
+            const csv = [
+                headers.join(','),
+                ...generatedData.map(row => headers.map(h => row[h]).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bmd_weather_data_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadExcel() {
+            if (!generatedData.length) {
+                alert('Please generate data first');
+                return;
+            }
+
+            const ws = XLSX.utils.json_to_sheet(generatedData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Weather Data");
+            XLSX.writeFile(wb, `bmd_weather_data_${Date.now()}.xlsx`);
+        }
+    </script>
+</body>
+</html>

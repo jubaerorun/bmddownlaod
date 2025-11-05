@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Download - BMD Weather System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-cloud-sun-rain"></i>
+                <h1>BMD Weather System</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="/download" class="nav-link active">
+                    <i class="fas fa-download"></i> Download
+                </a>
+                <a href="/comparison" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Comparison
+                </a>
+                <a href="/analytics" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Analytics
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h2>Advanced Data Download</h2>
+                <p>Download historical weather data from 1954 to present</p>
+            </div>
+        </header>
+
+        <!-- Download Configuration -->
+        <section class="download-config">
+            <div class="config-section">
+                <h3><i class="fas fa-map-marker-alt"></i> Station Selection</h3>
+                
+                <div class="station-selection">
+                    <div class="selection-controls">
+                        <button class="btn btn-sm" onclick="selectAllStations()">
+                            <i class="fas fa-check-double"></i> Select All
+                        </button>
+                        <button class="btn btn-sm" onclick="deselectAllStations()">
+                            <i class="fas fa-times"></i> Deselect All
+                        </button>
+                        <button class="btn btn-sm" onclick="selectRegion('dhaka')">
+                            <i class="fas fa-city"></i> Dhaka Division
+                        </button>
+                    </div>
+
+                    <div class="stations-grid">
+                        {% for station in stations %}
+                        <label class="station-checkbox">
+                            <input type="checkbox" name="download-station" value="{{ station }}" checked>
+                            <span class="station-name">{{ station }}</span>
+                            <i class="fas fa-check-circle"></i>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h3><i class="fas fa-calendar-alt"></i> Date Range Configuration</h3>
+                
+                <div class="date-config-grid">
+                    <!-- Start Date -->
+                    <div class="config-group">
+                        <label>Start Year</label>
+                        <select id="startYear" class="form-select">
+                            {% for year in range(1954, config.BMD_END_YEAR + 1) %}
+                            <option value="{{ year }}" {% if year == 2020 %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>Start Month</label>
+                        <select id="startMonth" class="form-select">
+                            <option value="1" selected>January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+
+                    <!-- End Date -->
+                    <div class="config-group">
+                        <label>End Year</label>
+                        <select id="endYear" class="form-select">
+                            {% for year in range(1954, config.BMD_END_YEAR + 1) %}
+                            <option value="{{ year }}" {% if year == config.BMD_END_YEAR %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>End Month</label>
+                        <select id="endMonth" class="form-select">
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12" selected>December</option>
+                        </select>
+                    </div>
+
+                    <!-- Quick Presets -->
+                    <div class="config-group full-width">
+                        <label>Quick Presets</label>
+                        <div class="preset-buttons">
+                            <button class="btn-preset" onclick="setPreset('last_month')">Last Month</button>
+                            <button class="btn-preset" onclick="setPreset('last_year')">Last Year</button>
+                            <button class="btn-preset" onclick="setPreset('last_5_years')">Last 5 Years</button>
+                            <button class="btn-preset" onclick="setPreset('last_10_years')">Last 10 Years</button>
+                            <button class="btn-preset" onclick="setPreset('all_data')">All Data (1954-Present)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h3><i class="fas fa-cog"></i> Data Configuration</h3>
+                
+                <div class="data-config-grid">
+                    <div class="config-group">
+                        <label>Data Interval</label>
+                        <select id="dataInterval" class="form-select">
+                            <option value="hourly">Hourly</option>
+                            <option value="three_hourly">3-Hourly</option>
+                            <option value="six_hourly">6-Hourly</option>
+                            <option value="daily" selected>Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="seasonal">Seasonal</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label>File Format</label>
+                        <select id="fileFormat" class="form-select">
+                            <option value="excel" selected>Excel (.xlsx)</option>
+                            <option value="csv">CSV (.csv)</option>
+                        </select>
+                    </div>
+
+                    <div class="config-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="includeSummary" checked>
+                            <span>Include Summary Sheets</span>
+                        </label>
+                    </div>
+
+                    <div class="config-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="uploadToDrive">
+                            <span>Upload to Google Drive</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Actions -->
+            <div class="download-actions">
+                <button class="btn btn-large btn-primary" onclick="downloadAdvancedData()">
+                    <i class="fas fa-download"></i> Download Data
+                </button>
+                <button class="btn btn-large btn-secondary" onclick="previewData()">
+                    <i class="fas fa-eye"></i> Preview Data
+                </button>
+                <button class="btn btn-large btn-info" onclick="estimateSize()">
+                    <i class="fas fa-calculator"></i> Estimate Size
+                </button>
+            </div>
+
+            <!-- Size Estimation -->
+            <div class="size-estimation" id="sizeEstimation" style="display: none;">
+                <div class="estimation-card">
+                    <h4><i class="fas fa-info-circle"></i> Download Estimation</h4>
+                    <div class="estimation-details">
+                        <p><strong>Estimated Records:</strong> <span id="estimatedRecords">0</span></p>
+                        <p><strong>Estimated File Size:</strong> <span id="estimatedSize">0 MB</span></p>
+                        <p><strong>Estimated Time:</strong> <span id="estimatedTime">0 seconds</span></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Download History -->
+        <section class="download-history-section">
+            <h3><i class="fas fa-history"></i> Download History</h3>
+            <div class="history-table-wrapper">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Format</th>
+                            <th>Stations</th>
+                            <th>Date Range</th>
+                            <th>Records</th>
+                            <th>Size</th>
+                            <th>Type</th>
+                            <th>Google Drive</th>
+                            <th>Downloaded</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="9" class="text-center">Loading history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner-large"></div>
+            <p id="loadingMessage">Preparing download...</p>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Bangladesh Meteorological Department</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Download functionality
+        function selectAllStations() {
+            document.querySelectorAll('input[name="download-station"]').forEach(cb => cb.checked = true);
+        }
+
+        function deselectAllStations() {
+            document.querySelectorAll('input[name="download-station"]').forEach(cb => cb.checked = false);
+        }
+
+        function setPreset(preset) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+
+            switch(preset) {
+                case 'last_month':
+                    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                    document.getElementById('startYear').value = lastMonth.getFullYear();
+                    document.getElementById('startMonth').value = lastMonth.getMonth() + 1;
+                    document.getElementById('endYear').value = lastMonth.getFullYear();
+                    document.getElementById('endMonth').value = lastMonth.getMonth() + 1;
+                    break;
+                case 'last_year':
+                    document.getElementById('startYear').value = currentYear - 1;
+                    document.getElementById('startMonth').value = 1;
+                    document.getElementById('endYear').value = currentYear - 1;
+                    document.getElementById('endMonth').value = 12;
+                    break;
+                case 'last_5_years':
+                    document.getElementById('startYear').value = currentYear - 5;
+                    document.getElementById('startMonth').value = 1;
+                    document.getElementById('endYear').value = currentYear;
+                    document.getElementById('endMonth').value = currentMonth;
+                    break;
+                case 'last_10_years':
+                    document.getElementById('startYear').value = currentYear - 10;
+                    document.getElementById('startMonth').value = 1;
+                    document.getElementById('endYear').value = currentYear;
+                    document.getElementById('endMonth').value = currentMonth;
+                    break;
+                case 'all_data':
+                    document.getElementById('startYear').value = 1954;
+                    document.getElementById('startMonth').value = 1;
+                    document.getElementById('endYear').value = currentYear;
+                    document.getElementById('endMonth').value = currentMonth;
+                    break;
+            }
+            showNotification(`Preset applied: ${preset.replace(/_/g, ' ')}`, 'success');
+        }
+
+        async function downloadAdvancedData() {
+            const stations = Array.from(document.querySelectorAll('input[name="download-station"]:checked'))
+                .map(cb => cb.value);
+
+            if (stations.length === 0) {
+                showNotification('Please select at least one station', 'warning');
+                return;
+            }
+
+            const requestData = {
+                stations: stations,
+                start_year: parseInt(document.getElementById('startYear').value),
+                end_year: parseInt(document.getElementById('endYear').value),
+                start_month: parseInt(document.getElementById('startMonth').value),
+                end_month: parseInt(document.getElementById('endMonth').value),
+                interval: document.getElementById('dataInterval').value,
+                format: document.getElementById('fileFormat').value,
+                include_summary: document.getElementById('includeSummary').checked,
+                upload_to_drive: document.getElementById('uploadToDrive').checked
+            };
+
+            showLoading('Generating data... This may take a few moments.');
+
+            try {
+                const response = await fetch('/api/download/advanced', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) throw new Error('Download failed');
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `bmd_data_${Date.now()}.${requestData.format === 'csv' ? 'csv' : 'xlsx'}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                hideLoading();
+                showNotification('Download completed successfully!', 'success');
+                loadDownloadHistory();
+            } catch (error) {
+                hideLoading();
+                showNotification('Download failed: ' + error.message, 'error');
+            }
+        }
+
+        function estimateSize() {
+            const stations = document.querySelectorAll('input[name="download-station"]:checked').length;
+            const startYear = parseInt(document.getElementById('startYear').value);
+            const endYear = parseInt(document.getElementById('endYear').value);
+            const interval = document.getElementById('dataInterval').value;
+
+            const years = endYear - startYear + 1;
+            let recordsPerYear = 365;
+
+            switch(interval) {
+                case 'hourly': recordsPerYear = 8760; break;
+                case 'three_hourly': recordsPerYear = 2920; break;
+                case 'six_hourly': recordsPerYear = 1460; break;
+                case 'daily': recordsPerYear = 365; break;
+                case 'weekly': recordsPerYear = 52; break;
+                case 'monthly': recordsPerYear = 12; break;
+                case 'seasonal': recordsPerYear = 4; break;
+                case 'yearly': recordsPerYear = 1; break;
+            }
+
+            const estimatedRecords = stations * years * recordsPerYear;
+            const estimatedSizeMB = (estimatedRecords * 0.5 / 1024).toFixed(2); // Rough estimate
+            const estimatedTimeSec = Math.max(1, Math.floor(estimatedRecords / 10000));
+
+            document.getElementById('estimatedRecords').textContent = estimatedRecords.toLocaleString();
+            document.getElementById('estimatedSize').textContent = estimatedSizeMB + ' MB';
+            document.getElementById('estimatedTime').textContent = estimatedTimeSec + ' seconds';
+            document.getElementById('sizeEstimation').style.display = 'block';
+        }
+
+        async function loadDownloadHistory() {
+            try {
+                const response = await fetch('/api/history/downloads');
+                const history = await response.json();
+
+                const tbody = document.getElementById('historyTableBody');
+                if (history.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center">No download history</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = history.map(item => `
+                    <tr>
+                        <td>${item.filename}</td>
+                        <td><span class="badge">${item.file_type.toUpperCase()}</span></td>
+                        <td>${item.stations ? item.stations.length : 0}</td>
+                        <td>${item.start_date ? new Date(item.start_date).toLocaleDateString() : 'N/A'} - ${item.end_date ? new Date(item.end_date).toLocaleDateString() : 'N/A'}</td>
+                        <td>${(item.record_count || 0).toLocaleString()}</td>
+                        <td>${(item.file_size / 1024 / 1024).toFixed(2)} MB</td>
+                        <td><span class="badge badge-${item.download_type}">${item.download_type}</span></td>
+                        <td>${item.uploaded_to_drive ? '<i class="fas fa-check-circle text-success"></i>' : '<i class="fas fa-times-circle text-muted"></i>'}</td>
+                        <td>${new Date(item.created_at).toLocaleString()}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        // Load history on page load
+        document.addEventListener('DOMContentLoaded', loadDownloadHistory);
+    </script>
+</body>
+</html>

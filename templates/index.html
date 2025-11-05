@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMD Weather Dashboard - Advanced System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-cloud-sun-rain"></i>
+                <h1>BMD Weather System</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="/" class="nav-link active">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="/download" class="nav-link">
+                    <i class="fas fa-download"></i> Download
+                </a>
+                <a href="/comparison" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Comparison
+                </a>
+                <a href="/analytics" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> Analytics
+                </a>
+            </div>
+            <div class="nav-actions">
+                <button class="btn-icon" onclick="toggleTheme()">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                </button>
+                <button class="btn-icon" onclick="showSchedulerStatus()">
+                    <i class="fas fa-clock"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Header Section -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h2>Weather Data Dashboard</h2>
+                <p>Real-time weather monitoring from Bangladesh Meteorological Department</p>
+            </div>
+            <div class="header-actions">
+                <div class="date-display">
+                    <i class="fas fa-calendar"></i>
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Quick Stats -->
+        <section class="quick-stats">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Total Stations</h3>
+                    <p class="stat-value" id="totalStations">{{ stations|length }}</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
+                    <i class="fas fa-database"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Records Today</h3>
+                    <p class="stat-value" id="recordsToday">0</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
+                    <i class="fas fa-temperature-high"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Avg Temperature</h3>
+                    <p class="stat-value" id="avgTemp">--°C</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)">
+                    <i class="fas fa-cloud-rain"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>Total Rainfall</h3>
+                    <p class="stat-value" id="totalRainfall">-- mm</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Control Panel -->
+        <section class="control-panel">
+            <h3><i class="fas fa-sliders-h"></i> Dashboard Controls</h3>
+            
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>Select Stations</label>
+                    <div class="station-chips" id="stationChips">
+                        {% for station in stations[:5] %}
+                        <label class="chip-item">
+                            <input type="checkbox" name="dashboard-station" value="{{ station }}" checked>
+                            <span>{{ station }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Time Period</label>
+                    <select id="dashboardPeriod" class="form-select" onchange="loadDashboardData()">
+                        <option value="7">Last 7 Days</option>
+                        <option value="14">Last 14 Days</option>
+                        <option value="30" selected>Last 30 Days</option>
+                        <option value="60">Last 60 Days</option>
+                        <option value="90">Last 90 Days</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Actions</label>
+                    <button class="btn btn-primary" onclick="loadDashboardData()">
+                        <i class="fas fa-sync"></i> Refresh Data
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-temperature-high"></i> Temperature Trends</h3>
+                    <div class="chart-controls">
+                        <button class="btn-chart-control active" data-chart="temperature">
+                            Temperature
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-droplet"></i> Humidity Trends</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="humidityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-cloud-rain"></i> Rainfall Distribution</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="rainfallChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-gauge"></i> Pressure Trends</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="pressureChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="recent-activity">
+            <h3><i class="fas fa-history"></i> Recent Downloads</h3>
+            <div class="activity-table-container">
+                <table class="activity-table" id="downloadHistoryTable">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Type</th>
+                            <th>Records</th>
+                            <th>Size</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="downloadHistoryBody">
+                        <tr>
+                            <td colspan="6" class="text-center">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Scheduler Status Modal -->
+        <div class="modal" id="schedulerModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-clock"></i> Auto-Download Scheduler</h3>
+                    <button class="btn-close-modal" onclick="closeModal('schedulerModal')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body" id="schedulerModalBody">
+                    Loading...
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner-large"></div>
+            <p>Loading dashboard data...</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2024 Bangladesh Meteorological Department | Advanced Weather Data Management System</p>
+        <p>Data Range: 1954 - Present | Auto-Sync: Every Sunday 10:00 AM</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
